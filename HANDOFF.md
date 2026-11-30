@@ -75,6 +75,10 @@ Stop the dev server before building, then delete `web/.next` afterwards. A build
 
 See `docs/architecture.md` for more detail.
 
+## Deploy
+
+Deploying to an Oracle Cloud Always Free VM is in progress. Follow `deploy/README.md`, which uses `setup.sh` and `update.sh` with systemd and Caddy. Set `ALLOWED_EMAILS` on the server.
+
 ## Open items
 
 1. **Test the extension in real Chrome.** Build it with `pnpm --filter extension build`, then load or reload `extension/dist` as an unpacked extension at `chrome://extensions`. The popup was only checked in a stubbed preview. The right-click menu, badge and selection-as-note haven't been tried in real Chrome.

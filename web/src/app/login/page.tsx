@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 function LoginForm() {
   const params = useSearchParams();
   const [email, setEmail] = useState("");
+  const notAllowed = params.get("error") === "not-allowed";
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">(
     params.get("error") ? "error" : "idle",
   );
@@ -47,7 +48,11 @@ function LoginForm() {
       >
         {state === "sending" ? "Sending…" : "Email me a sign-in link"}
       </button>
-      {state === "error" && <p className="text-ui text-stamp">That link didn&apos;t work. Request a new one.</p>}
+      {state === "error" && (
+        <p className="text-ui text-stamp">
+          {notAllowed ? "This unfold is private. That email can't sign in here." : "That link didn't work. Request a new one."}
+        </p>
+      )}
     </form>
   );
 }

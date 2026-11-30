@@ -1,0 +1,19 @@
+[Unit]
+Description=unfold background worker (pg-boss)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=unfold
+WorkingDirectory=/opt/unfold/web
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/unfold/web/.env.local
+ExecStart=/usr/bin/node --import tsx src/worker/index.ts
+Restart=always
+RestartSec=10
+# Let pg-boss close its database connections cleanly on stop.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

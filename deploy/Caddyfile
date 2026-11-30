@@ -1,0 +1,5 @@
+# Caddy gets and renews the HTTPS certificate for this address automatically.
+{$UNFOLD_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3005
+}

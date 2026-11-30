@@ -1,0 +1,16 @@
+[Unit]
+Description=unfold web app (Next.js)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=unfold
+WorkingDirectory=/opt/unfold/web
+Environment=NODE_ENV=production
+EnvironmentFile=/opt/unfold/web/.env.local
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3005
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
