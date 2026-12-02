@@ -10,7 +10,13 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "worker": "node --env-file-if-exists=.env.local --env-file-if-exists=.env --import tsx src/worker/index.ts",
-    "worker:dev": "node --env-file-if-exists=.env.local --watch --import tsx src/worker/index.ts"
+    "worker:dev": "node --env-file-if-exists=.env.local --watch --import tsx src/worker/index.ts",
+    "cf:build": "node scripts/cf-docker.mjs",
+    "cf:preview": "node scripts/cf-docker.mjs && node scripts/wrangler.mjs dev",
+    "cf:deploy": "node scripts/cf-docker.mjs && node scripts/wrangler.mjs deploy",
+    "cf:build:native": "node scripts/cf.mjs build",
+    "cf:health": "node scripts/cf-health.mjs",
+    "cf:dev": "node scripts/wrangler.mjs dev"
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.2",
@@ -31,6 +37,7 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
+    "@opennextjs/cloudflare": "1.20.19",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
@@ -40,6 +47,7 @@
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "4.170.0"
   }
 }

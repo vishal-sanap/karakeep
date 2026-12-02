@@ -1,5 +1,7 @@
 # Deploying unfold on Oracle Cloud (Always Free)
 
+> **Shelved (Dec 2026).** Mumbai had no free Ampere capacity after days of retries. unfold now runs on Cloudflare Workers; see `cloudflare.md`. These files still work for any Ubuntu VM.
+
 This guide runs the app, the worker and HTTPS on one free Oracle VM. The database stays on Supabase. Steps marked **(you)** happen in a browser or account that only you can use.
 
 ## 1. Create the VM (you)

@@ -6,3 +6,4 @@ onlyBuiltDependencies:
   - onnxruntime-node
   - sharp
   - unrs-resolver
+  - workerd

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { sql } from "../db";
 import { RELATED_MAX_DISTANCE } from "../discoveries";
-import { EMBEDDING_MODEL, toPgVector } from "../ai/embeddings";
+import { EMBEDDING_MODEL, toPgVector } from "../ai/embedding-shared";
 import { nameCluster } from "../keywords";
 import { agglomerate, centroid, dot, matchClusters } from "./cluster";
 

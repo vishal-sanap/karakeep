@@ -13,3 +13,8 @@ next-env.d.ts
 
 # Local embedding model cache (downloaded on first use)
 .cache/
+
+# Cloudflare (OpenNext build output, wrangler state, local secrets)
+.open-next/
+.wrangler/
+.dev.vars*

@@ -77,7 +77,12 @@ See `docs/architecture.md` for more detail.
 
 ## Deploy
 
-Deploying to an Oracle Cloud Always Free VM is in progress. Follow `deploy/README.md`, which uses `setup.sh` and `update.sh` with systemd and Caddy. Set `ALLOWED_EMAILS` on the server.
+unfold is live on Cloudflare Workers, on the free plan, at https://unfold.karakeep.workers.dev. See `deploy/cloudflare.md`.
+
+- **Commands** (in `web/`, with Docker Desktop running for builds): `pnpm cf:build`, `pnpm cf:dev`, `pnpm cf:deploy` and `pnpm cf:health`.
+- **Not ported yet:** search similarity (Workers AI), enrichment (Cloudflare Queues) and nightly threads (GitHub Actions).
+- **CPU:** usage is above the free plan's 10 ms per request, but nothing has been cut off yet. Monitor it with `pnpm cf:health`.
+- **Oracle:** the attempt is shelved in `deploy/oracle.md`.
 
 ## Open items
 
