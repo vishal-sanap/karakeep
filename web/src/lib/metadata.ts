@@ -94,6 +94,47 @@ async function youtubeOembed(videoId: string): Promise<PageMetadata | null> {
   };
 }
 
+const URL_RE = /\b(?:https?:\/\/|www\.)\S+/gi;
+const PROMO_RE =
+  /\b(subscribe|sponsor(ed|s)?|use (my )?code|coupon|discount|promo code|affiliate|patreon|merch|business (inquiries|enquiries)|for (business|collab)|e-?mail( me)?:|follow (me|us)|join (my|our|the) (newsletter|discord|community|channel)|link(s)? (in|below|above)|check (it )?out|sign up|free trial|% off|giveaway|gear i use|my setup)\b/i;
+const SOCIAL_RE = /\b(instagram|twitter|linkedin|tiktok|facebook|discord|telegram|threads|x\.com|github|website|newsletter|podcast)\b/i;
+const LINK_SECTION_RE = /^(useful |important |my |our )?(links?|resources|socials?|connect|follow|find me|where to find|support( the channel)?|credits|music)\b[^.!?]*:?$/i;
+const TIMESTAMP_RE = /^\(?\d{1,2}:\d{2}(?::\d{2})?\)?\s*[-–—:|]?\s*/;
+
+/**
+ * Creators pad YouTube descriptions with links, socials, sponsor reads and hashtags, which turn
+ * into junk tags ("utm", "links"). Keep the prose and chapter titles; drop the rest.
+ */
+export function cleanYoutubeDescription(raw: string): string {
+  const out: string[] = [];
+  let inLinkSection = false;
+  for (let line of raw.split(/\r?\n/)) {
+    line = line.trim();
+    if (!line) {
+      inLinkSection = false;
+      continue;
+    }
+    if (inLinkSection) continue;
+    const hadUrl = URL_RE.test(line);
+    URL_RE.lastIndex = 0;
+    line = line.replace(URL_RE, "").replace(TIMESTAMP_RE, "").trim();
+    // Hashtags, @handles, emoji and separators are noise wherever they are.
+    line = line.replace(/(^|\s)[#@][\p{L}\p{N}_.]+/gu, " ").replace(/[\p{Extended_Pictographic}️‍]/gu, "").trim();
+    if (LINK_SECTION_RE.test(line)) {
+      inLinkSection = true;
+      continue;
+    }
+    if (!/[\p{L}\p{N}]/u.test(line)) continue;
+    if (PROMO_RE.test(line)) continue;
+    const words = line.split(/\s+/).length;
+    // A label left behind by a removed link ("Instagram:", "Course -") or a short social line.
+    if (hadUrl && (words <= 6 || /[:\-–—|]$/.test(line))) continue;
+    if (SOCIAL_RE.test(line) && words <= 6) continue;
+    out.push(/[.!?:]$/.test(line) ? line : `${line}.`);
+  }
+  return out.join(" ");
+}
+
 async function youtubeMetadata(videoId: string): Promise<PageMetadata | null> {
   const key = env().YOUTUBE_API_KEY;
   if (!key) return youtubeOembed(videoId);
@@ -112,7 +153,7 @@ async function youtubeMetadata(videoId: string): Promise<PageMetadata | null> {
   return {
     canonicalUrl: `https://www.youtube.com/watch?v=${videoId}`,
     title: clean(s.title, 300),
-    description: clean(`${s.channelTitle}: ${s.description}`, 1000),
+    description: clean(`${s.channelTitle}: ${cleanYoutubeDescription(s.description)}`, 1000),
     resourceType: "video",
     domain: "youtube.com",
     thumbnailUrl: thumb?.url ?? null,
