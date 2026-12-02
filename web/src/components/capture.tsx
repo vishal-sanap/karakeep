@@ -108,6 +108,9 @@ export function Capture({ toolbar, autoImport = false }: { toolbar?: React.React
           value={value}
           disabled={pending}
           autoComplete="off"
+          autoCapitalize="none"
+          inputMode="url"
+          enterKeyHint="go"
           spellCheck={false}
           onChange={(e) => {
             setValue(e.target.value);

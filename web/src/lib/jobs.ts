@@ -25,20 +25,20 @@ const msg = (err: unknown) => (err instanceof Error ? err.message : String(err))
 
 /** Fetches title, description, thumbnail and type. Returns "enrich" when the next step should run. */
 export async function runMetadata(discoveryId: string, { final }: { final: boolean }): Promise<"enrich" | null> {
-  const rows = await sql()<{ original_url: string }[]>`
-    select original_url from discovery where id = ${discoveryId}`;
+  const rows = await sql()<{ original_url: string; title_edited: boolean }[]>`
+    select original_url, title_edited from discovery where id = ${discoveryId}`;
   if (!rows[0]) return null; // deleted meanwhile
 
   try {
     const m = await fetchMetadata(rows[0].original_url);
     // Keep the long page title's words in the summary when the page has no description.
-    const title = await shortenTitle(m.title, { domain: m.domain, description: m.description });
+    const title = rows[0].title_edited ? m.title : await shortenTitle(m.title, { domain: m.domain, description: m.description });
     if (title !== m.title && !m.description) m.description = m.title;
     m.title = title;
     await sql()`
       update discovery set
         canonical_url = ${m.canonicalUrl},
-        title         = coalesce(${m.title}, title),
+        title         = case when title_edited then title else coalesce(${m.title}, title) end,
         summary       = coalesce(summary, ${m.description}),
         resource_type = ${m.resourceType},
         domain        = ${m.domain},
@@ -72,6 +72,7 @@ type EnrichRow = {
   why_note: string | null;
   domain: string | null;
   tags: string[];
+  tags_edited: boolean;
 };
 
 /**
@@ -84,7 +85,7 @@ type EnrichRow = {
  */
 export async function runEnrich(discoveryId: string, { final }: { final: boolean }): Promise<void> {
   const rows = await sql()<EnrichRow[]>`
-    select user_id, original_url, title, summary, why_note, domain, tags
+    select user_id, original_url, title, summary, why_note, domain, tags, tags_edited
     from discovery where id = ${discoveryId}`;
   const d = rows[0];
   if (!d) return; // deleted meanwhile
@@ -110,7 +111,7 @@ export async function runEnrich(discoveryId: string, { final }: { final: boolean
       const docFreq = await libraryDocFreq(d.user_id, discoveryId);
       const tags = extractTags({ title: d.title, description: content.description, body: content.text }, { docFreq });
       d.summary = summary;
-      if (tags.length) d.tags = tags;
+      if (tags.length && !d.tags_edited) d.tags = tags;
     }
     const [vec] = await embed([embeddingText({ ...d, body: content?.text })], "document");
     await sql()`

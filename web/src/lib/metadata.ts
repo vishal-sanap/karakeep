@@ -16,8 +16,21 @@ export type PageMetadata = {
   faviconUrl: string | null;
 };
 
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+/** Some sites (GitHub) double-encode meta tags, so "&amp;" survives the HTML parser. */
+export function decodeEntities(s: string): string {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
+    if (e[0] === "#") {
+      const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m;
+    }
+    return ENTITIES[e.toLowerCase()] ?? m;
+  });
+}
+
 const clean = (s: string | undefined | null, max = 500) => {
-  const v = s?.replace(/\s+/g, " ").trim();
+  const v = s && decodeEntities(s).replace(/\s+/g, " ").trim();
   return v ? v.slice(0, max) : null;
 };
 

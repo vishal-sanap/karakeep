@@ -5,10 +5,10 @@ import { redirect } from "next/navigation";
 import { sessionUserId } from "@/lib/auth";
 import { capture, CaptureError, setWhyNote } from "@/lib/capture";
 import { MAX_IMPORT } from "@/lib/bulk";
-import { deleteAllData, deleteDiscovery, dismissRelation, getPair } from "@/lib/discoveries";
+import { deleteAllData, deleteDiscovery, dismissRelation, getPair, updateDiscoveryFields } from "@/lib/discoveries";
 import { z } from "zod";
 import { createApiToken, revokeApiToken } from "@/lib/tokens";
-import { enqueueThreadBuild } from "@/lib/queue";
+import { enqueueEnrich, enqueueThreadBuild } from "@/lib/queue";
 import { supabaseServer } from "@/lib/supabase/server";
 
 async function requireUser() {
@@ -49,6 +49,34 @@ export async function updateWhyAction(id: string, whyNote: string) {
 }
 
 const uuid = z.string().uuid();
+
+const editSchema = z.object({
+  title: z.string().max(300),
+  whyNote: z.string().max(500),
+  tags: z.array(z.string().max(40)).max(12),
+});
+
+/** Item page edits: title, note and tags. Re-embeds so search reflects them. */
+export async function updateDiscoveryAction(id: string, input: unknown): Promise<{ error?: string }> {
+  const userId = await requireUser();
+  const f = editSchema.safeParse(input);
+  if (!uuid.safeParse(id).success || !f.success) return { error: "Couldn't save those changes." };
+  const tags = [...new Set(f.data.tags.map((t) => t.trim().toLowerCase().replace(/\s+/g, " ")).filter(Boolean))];
+  const ok = await updateDiscoveryFields(userId, id, {
+    title: f.data.title.trim().replace(/\s+/g, " ") || null,
+    whyNote: f.data.whyNote.trim() || null,
+    tags,
+  });
+  if (!ok) return { error: "That item no longer exists." };
+  try {
+    await enqueueEnrich(id);
+  } catch (err) {
+    console.error("[edit] re-embed enqueue failed", err);
+  }
+  revalidatePath("/");
+  revalidatePath(`/d/${id}`);
+  return {};
+}
 
 /** "Not related": hide this pair for good. */
 export async function dismissRelationAction(id: string, otherId: string) {

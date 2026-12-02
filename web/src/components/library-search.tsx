@@ -72,7 +72,7 @@ export function LibrarySearch({ q, autoOpen = false }: { q?: string; autoOpen?: 
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && close()}
-        placeholder="Search by what you remember about it"
+        placeholder="Search by what you remember"
         className="min-w-0 flex-1 bg-transparent py-3 text-ui text-ink outline-none placeholder:text-pencil"
       />
       <button type="button" onClick={close} className="action shrink-0">

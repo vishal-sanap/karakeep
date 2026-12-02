@@ -180,8 +180,26 @@ export async function markOpened(userId: string, id: string) {
 }
 
 /** Returns false if no such discovery for this user. */
+// Clearing enriched_at puts the item back in the job sweep, so its embedding picks up the change.
 export async function updateWhyNote(userId: string, id: string, whyNote: string | null) {
-  const res = await sql()`update discovery set why_note = ${whyNote} where user_id = ${userId} and id = ${id}`;
+  const res = await sql()`
+    update discovery set why_note = ${whyNote}, enriched_at = null where user_id = ${userId} and id = ${id}`;
+  return res.count > 0;
+}
+
+/** Hand edits from the item page. Edited titles and tags are kept by the background jobs. */
+export async function updateDiscoveryFields(
+  userId: string,
+  id: string,
+  f: { title: string | null; whyNote: string | null; tags: string[] },
+) {
+  const res = await sql()`
+    update discovery set
+      title_edited = title_edited or title is distinct from ${f.title},
+      tags_edited  = tags_edited or tags is distinct from ${f.tags},
+      title = ${f.title}, why_note = ${f.whyNote}, tags = ${f.tags},
+      enriched_at = null
+    where user_id = ${userId} and id = ${id}`;
   return res.count > 0;
 }
 

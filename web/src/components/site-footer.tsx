@@ -11,8 +11,8 @@ export function SiteFooter() {
     <footer className="container-page pb-10">
       <div className="flex flex-col gap-4 border-t border-rule pt-6 text-meta text-pencil sm:flex-row sm:items-start sm:justify-between">
         <p className="max-w-xs">
-          <span className="font-serif text-ui font-semibold text-ink">unfold</span> keeps what you find and why. Pages are
-          read on this server; nothing is sent to an AI service.
+          <span className="font-serif text-ui font-semibold text-ink">unfold</span> keeps what you find and why. Page text is
+          read to make summaries and search, then discarded.
         </p>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
           <Link href="/?import=1" className="hover:text-ink hover:underline">

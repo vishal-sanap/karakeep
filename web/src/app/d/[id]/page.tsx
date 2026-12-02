@@ -8,6 +8,8 @@ import { threadsForDiscovery } from "@/lib/threads/queries";
 import { LocalDate } from "@/components/local-date";
 import { RelatedList } from "@/components/related-list";
 import { TagList } from "@/components/tag-list";
+import { ItemEditor } from "@/components/item-editor";
+import { Favicon } from "@/components/favicon";
 
 export const dynamic = "force-dynamic";
 
@@ -39,10 +41,7 @@ export default async function DiscoveryPage({ params }: { params: Promise<{ id: 
           </a>
         </h1>
         <p className="flex flex-wrap items-center gap-x-1.5 text-meta text-pencil">
-          {d.favicon_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={d.favicon_url} alt="" width={14} height={14} className="h-3.5 w-3.5 rounded-sm" referrerPolicy="no-referrer" />
-          )}
+          {d.favicon_url && <Favicon src={d.favicon_url} />}
           <span>
             {d.domain}
             {kind && `, ${kind}`}. Saved <LocalDate value={d.saved_at} />
@@ -76,6 +75,7 @@ export default async function DiscoveryPage({ params }: { params: Promise<{ id: 
         <a href={`/open/${d.id}`} target="_blank" rel="noopener noreferrer" className="btn inline-block">
           Open original
         </a>
+        <ItemEditor id={d.id} title={d.title} whyNote={d.why_note} tags={d.tags} />
       </article>
 
       <section className="space-y-3">

@@ -1,9 +1,11 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { sessionUserId } from "@/lib/auth";
 import { listApiTokens } from "@/lib/tokens";
 import { deleteAllAction, signOutAction } from "@/app/actions";
 import { TokenManager } from "@/components/token-manager";
 import { BulkImport } from "@/components/bulk-import";
+import { PhoneSetup } from "@/components/phone-setup";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +16,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { deleted } = await searchParams;
 
   const section = "space-y-3 border-t border-rule pt-6";
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
 
   return (
     <div className="mx-auto max-w-3xl space-y-10">
       <h1 className="page-title">Settings</h1>
+
+      <section id="phone" className={`${section} scroll-mt-24`}>
+        <h2 className="section-title">Save from your phone</h2>
+        <PhoneSetup origin={origin} />
+      </section>
 
       <section id="extension" className={`${section} scroll-mt-24`}>
         <h2 className="section-title">Chrome extension</h2>
@@ -42,8 +51,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2 className="section-title">Your data</h2>
         <p className="lede">
           unfold stores each page&apos;s URL, title, a short summary, tags, your note and a numeric embedding. It never
-          stores full page copies. Page text is processed on this server to make the summary, tags and embedding, then
-          discarded; nothing is sent to an AI service.
+          stores full page copies. Page text is read to make the summary and tags, then discarded. The embedding, and a
+          shorter title when a page&apos;s own is very long, come from Cloudflare Workers AI, which runs the models
+          itself and says it doesn&apos;t train on what it&apos;s sent.
         </p>
         <p className="flex flex-wrap gap-x-4 gap-y-1 text-ui">
           <span className="text-pencil">Download your library as</span>
