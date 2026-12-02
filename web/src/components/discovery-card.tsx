@@ -52,7 +52,7 @@ export function DiscoveryCard({ d, highlight, summarizing }: Props) {
       </a>
       <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-4">
-        <a href={`/open/${d.id}`} target="_blank" rel="noopener noreferrer" className="font-serif text-entry font-semibold hover:underline">
+        <a href={`/open/${d.id}`} target="_blank" rel="noopener noreferrer" className="min-w-0 font-serif text-entry font-semibold [overflow-wrap:anywhere] hover:underline">
           {title}
         </a>
         <span className="shrink-0 text-meta text-pencil">

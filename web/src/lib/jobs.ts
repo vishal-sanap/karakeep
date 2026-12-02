@@ -6,6 +6,7 @@ import { extractSummary, extractTags, titleCore, tokenize } from "./keywords";
 import { EMBEDDING_MODEL, embed, embeddingText, toPgVector } from "./ai/embeddings";
 import { buildThreads, usersWithEmbeddings } from "./threads/build";
 import { stalePendingIds } from "./discoveries";
+import { shortenTitle } from "./title";
 
 /**
  * Background jobs, independent of the queue that runs them: pg-boss in the Node worker,
@@ -30,6 +31,10 @@ export async function runMetadata(discoveryId: string, { final }: { final: boole
 
   try {
     const m = await fetchMetadata(rows[0].original_url);
+    // Keep the long page title's words in the summary when the page has no description.
+    const title = await shortenTitle(m.title, { domain: m.domain, description: m.description });
+    if (title !== m.title && !m.description) m.description = m.title;
+    m.title = title;
     await sql()`
       update discovery set
         canonical_url = ${m.canonicalUrl},

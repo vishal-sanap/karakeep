@@ -16,7 +16,7 @@ export function ItemRow({ item, note }: { item: Item; note?: React.ReactNode }) 
   return (
     <li className="border-t border-rule py-4">
       <div className="flex items-baseline justify-between gap-4">
-        <Link href={`/d/${item.id}`} className="font-serif text-entry font-semibold hover:underline">
+        <Link href={`/d/${item.id}`} className="min-w-0 font-serif text-entry font-semibold [overflow-wrap:anywhere] hover:underline">
           {item.title || item.original_url}
         </Link>
         <span className="shrink-0 text-meta text-pencil">

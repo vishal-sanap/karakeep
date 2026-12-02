@@ -110,7 +110,7 @@ export default async function ExplorePage() {
             {threads.map((t) => (
               <li key={t.id} className="border-t border-rule py-5">
                 <div className="flex items-baseline justify-between gap-4">
-                  <Link href={`/threads/${t.id}`} className="font-serif text-entry font-semibold hover:underline">
+                  <Link href={`/threads/${t.id}`} className="min-w-0 font-serif text-entry font-semibold [overflow-wrap:anywhere] hover:underline">
                     {t.name}
                   </Link>
                   <span className="shrink-0 text-meta text-pencil">{t.size} items</span>

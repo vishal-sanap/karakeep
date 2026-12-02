@@ -69,6 +69,24 @@ body {
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* Long URLs and repo names break instead of running off narrow screens. */
+  overflow-wrap: break-word;
+}
+
+/* Nothing may widen the page sideways on phones (clip, unlike hidden, keeps sticky working). */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* iOS zooms into any field under 16px on focus and leaves the page zoomed and pannable.
+   Unlayered, so it beats text-size utilities on the fields. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
 }
 
 /* In the base layer so `outline-none` on fields that show focus via their container wins. */

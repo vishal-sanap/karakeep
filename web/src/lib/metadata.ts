@@ -119,7 +119,7 @@ export function cleanYoutubeDescription(raw: string): string {
     URL_RE.lastIndex = 0;
     line = line.replace(URL_RE, "").replace(TIMESTAMP_RE, "").trim();
     // Hashtags, @handles, emoji and separators are noise wherever they are.
-    line = line.replace(/(^|\s)[#@][\p{L}\p{N}_.]+/gu, " ").replace(/[\p{Extended_Pictographic}️‍]/gu, "").trim();
+    line = line.replace(/(^|\s)[#@][\p{L}\p{N}_.]+/gu, " ").replace(/[\p{Extended_Pictographic}\p{Variation_Selector}\p{Join_Control}]/gu, "").trim();
     if (LINK_SECTION_RE.test(line)) {
       inLinkSection = true;
       continue;
