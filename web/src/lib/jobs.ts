@@ -92,6 +92,12 @@ export async function runEnrich(discoveryId: string, { final }: { final: boolean
   }
 
   try {
+    // Nothing readable came back (e.g. YouTube without an API key): keep the stored summary
+    // and tags rather than replacing them with nothing; new items with no tags get title tags.
+    if (content && !content.description && !content.text) content = null;
+    if (!content && d.tags.length === 0 && d.title) {
+      d.tags = extractTags({ title: d.title, description: d.summary, body: null }, { docFreq: await libraryDocFreq(d.user_id, discoveryId) });
+    }
     if (content) {
       // Only the page's own description: feeding back our stored summary would
       // double-count its phrases on every re-run.

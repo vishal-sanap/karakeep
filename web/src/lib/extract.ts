@@ -55,8 +55,10 @@ export async function fetchContent(originalUrl: string): Promise<PageContent> {
   const url = parseHttpUrl(originalUrl);
   if (!url) throw new Error("Invalid URL");
 
-  // YouTube pages are mostly script; the Data API description is the content.
+  // YouTube pages are mostly script; the Data API description is the content. Without an API
+  // key there is no description to read (oEmbed has none, and scraping gets a consent page).
   if (youtubeVideoId(url)) {
+    if (!process.env.YOUTUBE_API_KEY) return { description: null, text: null };
     const m = await fetchMetadata(originalUrl);
     return { description: m.description, text: null };
   }

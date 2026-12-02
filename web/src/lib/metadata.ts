@@ -68,9 +68,35 @@ export function parseHtmlMetadata(html: string, finalUrl: URL, contentType: stri
   };
 }
 
+/**
+ * YouTube's public oEmbed endpoint: title, channel and thumbnail, no key needed. Scraping the
+ * watch page doesn't work from data-centre IPs (GitHub Actions, Cloudflare): YouTube serves a
+ * consent/bot page whose title is just "- YouTube".
+ */
+async function youtubeOembed(videoId: string): Promise<PageMetadata | null> {
+  const watch = `https://www.youtube.com/watch?v=${videoId}`;
+  const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(watch)}`, {
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (res.status === 401 || res.status === 403 || res.status === 404) throw new PermanentFetchError(`YouTube video unavailable (${res.status})`);
+  if (!res.ok) throw new Error(`YouTube oEmbed ${res.status}`);
+  const o = (await res.json()) as { title?: string; author_name?: string; thumbnail_url?: string };
+  if (!o.title) return null;
+  return {
+    canonicalUrl: watch,
+    title: clean(o.title, 300),
+    description: o.author_name ? clean(`Video by ${o.author_name}`, 1000) : null,
+    resourceType: "video",
+    domain: "youtube.com",
+    // hqdefault is what oEmbed returns; maxresdefault isn't guaranteed to exist.
+    thumbnailUrl: o.thumbnail_url ?? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    faviconUrl: "https://www.youtube.com/favicon.ico",
+  };
+}
+
 async function youtubeMetadata(videoId: string): Promise<PageMetadata | null> {
   const key = env().YOUTUBE_API_KEY;
-  if (!key) return null;
+  if (!key) return youtubeOembed(videoId);
   const api = new URL("https://www.googleapis.com/youtube/v3/videos");
   api.searchParams.set("part", "snippet");
   api.searchParams.set("id", videoId);

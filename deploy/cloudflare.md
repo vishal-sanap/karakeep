@@ -12,7 +12,7 @@ The Next.js app runs on Cloudflare Workers through the OpenNext adapter. The dat
   - A schedule every 15 minutes catches anything missed. Threads rebuild at 03:00 UTC.
   - The runner is `web/src/worker/run-once.ts`. It embeds through the Workers AI REST API, the same model search uses.
 - On Workers, three modules are swapped for the versions in `web/src/lib/cf/` (see `next.config.ts`): the fetcher, embeddings and "queue". The queue version dispatches the workflow.
-- **Hyperdrive** points at Supabase's transaction pooler (port 6543) and is capped at 6 connections, so it can't fill the 15-slot session pool that local development uses.
+- **Hyperdrive** points at Supabase's **session** pooler (port 5432) and is capped at 6 origin connections (`--origin-connection-limit 6`), so it can't fill the 15-slot pool that local development shares. Don't use the transaction pooler (6543): Hyperdrive queries through it hang and time out.
 
 ### Secrets
 
@@ -51,7 +51,7 @@ pnpm exec wrangler secret put YOUTUBE_API_KEY  # optional
 
 1. **Create a Cloudflare account,** then run `pnpm exec wrangler login`.
 2. **Pick a `workers.dev` subdomain.** Go to Workers & Pages → Subdomain. This account uses `karakeep`.
-3. **Create the Hyperdrive config.** Run `pnpm exec wrangler hyperdrive create unfold-db --connection-string="<transaction pooler URL, port 6543>" --origin-connection-limit 6`, then put its id in `wrangler.jsonc`.
+3. **Create the Hyperdrive config.** Run `pnpm exec wrangler hyperdrive create unfold-db --connection-string="<session pooler URL, port 5432>" --origin-connection-limit 6`, then put its id in `wrangler.jsonc`.
 4. **Add the secrets** with the commands above, then deploy with `pnpm cf:deploy`.
 5. **Configure Supabase.** Under Authentication → URL Configuration, add `https://unfold.karakeep.workers.dev/**` to the redirect URLs, and turn off new sign-ups.
 6. **Set up background jobs.** Add the GitHub secrets and `GITHUB_DISPATCH_TOKEN` from the table above. To run a job by hand, use Actions → jobs → Run workflow, or run `gh workflow run jobs.yml -f job=enrich`.
