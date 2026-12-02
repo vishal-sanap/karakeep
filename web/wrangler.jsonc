@@ -15,6 +15,10 @@
 	"observability": {
 		"enabled": true
 	},
+	// Query embeddings for search (bge-small-en-v1.5).
+	"ai": { "binding": "AI" },
+	// Background jobs run in GitHub Actions; a save starts the workflow (token: GITHUB_DISPATCH_TOKEN secret).
+	"vars": { "GITHUB_REPO": "vishal-sanap/karakeep", "GITHUB_WORKFLOW": "jobs.yml" },
 	"hyperdrive": [
 		{
 			"binding": "HYPERDRIVE",

@@ -4,15 +4,29 @@
 
 The Next.js app runs on Cloudflare Workers through the OpenNext adapter. The database stays on Supabase, reached through Hyperdrive, which keeps database connections open between requests.
 
-## What works and what doesn't yet
+## How it fits together
 
-| Works on Workers | Not yet (still Node-only) |
-|---|---|
-| Sign-in, library, Tiles, Explore, item pages, profile, settings | **Search similarity.** Search falls back to full-text until embeddings move to Workers AI. |
-| Saving links (web, extension), import, export | **Enrichment** (title, summary, tags) after a save. Needs the queue moved to Cloudflare Queues. |
-| Image proxy, extension API | **Nightly threads.** To move to a scheduled GitHub Actions job. |
+- **Pages, sign-in, the API and search** run on the Worker. Search embeds the query with **Workers AI** (`@cf/baai/bge-small-en-v1.5`, CLS pooling).
+- **Background jobs** run in **GitHub Actions** (`.github/workflows/jobs.yml`). They cover link metadata, summaries, tags, embeddings and nightly threads. On the free plan, Cloudflare cut off queue jobs for CPU: a job needs about 50 ms against the 10 ms limit.
+  - Saving a link makes the Worker start a run (`workflow_dispatch`). The run handles everything waiting, so a saved link is usually enriched within about a minute.
+  - A schedule every 15 minutes catches anything missed. Threads rebuild at 03:00 UTC.
+  - The runner is `web/src/worker/run-once.ts`. It embeds through the Workers AI REST API, the same model search uses.
+- On Workers, three modules are swapped for the versions in `web/src/lib/cf/` (see `next.config.ts`): the fetcher, embeddings and "queue". The queue version dispatches the workflow.
+- **Hyperdrive** points at Supabase's transaction pooler (port 6543) and is capped at 6 connections, so it can't fill the 15-slot session pool that local development uses.
 
-On Workers, three modules are swapped for Workers versions in `web/src/lib/cf/` (see `next.config.ts`): the fetcher, embeddings and the queue.
+### Secrets
+
+| Where | Name | What |
+|---|---|---|
+| Worker (`wrangler secret put`) | `DATABASE_URL` | Supabase connection string, used for env validation |
+| | `ALLOWED_EMAILS` | Who may sign in |
+| | `GITHUB_DISPATCH_TOKEN` | Fine-grained GitHub token: this repo only, **Actions: read and write** |
+| GitHub (`gh secret set`) | `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Same values as `.env.local` |
+| | `CF_ACCOUNT_ID` | Cloudflare account id |
+| | `CF_AI_TOKEN` | Cloudflare API token with **Workers AI: Read** and **Edit** only |
+| | `YOUTUBE_API_KEY` | Optional |
+
+`GITHUB_REPO` and `GITHUB_WORKFLOW` are plain vars in `wrangler.jsonc`.
 
 ## Commands
 
@@ -37,9 +51,10 @@ pnpm exec wrangler secret put YOUTUBE_API_KEY  # optional
 
 1. **Create a Cloudflare account,** then run `pnpm exec wrangler login`.
 2. **Pick a `workers.dev` subdomain.** Go to Workers & Pages → Subdomain. This account uses `karakeep`.
-3. **Create the Hyperdrive config.** Run `pnpm exec wrangler hyperdrive create unfold-db --connection-string="<session pooler URL>"`, then put its id in `wrangler.jsonc`.
+3. **Create the Hyperdrive config.** Run `pnpm exec wrangler hyperdrive create unfold-db --connection-string="<transaction pooler URL, port 6543>" --origin-connection-limit 6`, then put its id in `wrangler.jsonc`.
 4. **Add the secrets** with the commands above, then deploy with `pnpm cf:deploy`.
 5. **Configure Supabase.** Under Authentication → URL Configuration, add `https://unfold.karakeep.workers.dev/**` to the redirect URLs, and turn off new sign-ups.
+6. **Set up background jobs.** Add the GitHub secrets and `GITHUB_DISPATCH_TOKEN` from the table above. To run a job by hand, use Actions → jobs → Run workflow, or run `gh workflow run jobs.yml -f job=enrich`.
 
 ## The free-plan CPU limit, and why we're monitoring it
 

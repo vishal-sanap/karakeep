@@ -80,7 +80,8 @@ See `docs/architecture.md` for more detail.
 unfold is live on Cloudflare Workers, on the free plan, at https://unfold.karakeep.workers.dev. See `deploy/cloudflare.md`.
 
 - **Commands** (in `web/`, with Docker Desktop running for builds): `pnpm cf:build`, `pnpm cf:dev`, `pnpm cf:deploy` and `pnpm cf:health`.
-- **Not ported yet:** search similarity (Workers AI), enrichment (Cloudflare Queues) and nightly threads (GitHub Actions).
+- **Search** embeds queries with Workers AI.
+- **Background jobs** (metadata, summaries, tags, embeddings, threads) run in GitHub Actions (`.github/workflows/jobs.yml`). A save starts a run, and a 15-minute schedule catches anything missed.
 - **CPU:** usage is above the free plan's 10 ms per request, but nothing has been cut off yet. Monitor it with `pnpm cf:health`.
 - **Oracle:** the attempt is shelved in `deploy/oracle.md`.
 

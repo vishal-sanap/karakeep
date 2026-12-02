@@ -3,8 +3,15 @@
  * The model and dimension are pinned by the database column (vector(384));
  * changing either needs a migration + re-embed.
  */
-export const EMBEDDING_MODEL = "Xenova/bge-small-en-v1.5";
+/**
+ * Stored in discovery.embedding_model. Runtime-neutral: Node runs it locally (ONNX, q8),
+ * Workers runs it on Workers AI; both use CLS pooling and normalised vectors.
+ */
+export const EMBEDDING_MODEL = "bge-small-en-v1.5";
 export const EMBEDDING_DIM = 384;
+
+// bge retrieval: queries get this instruction prefix, documents don't.
+export const QUERY_PREFIX = "Represent this sentence for searching relevant passages: ";
 
 /** pgvector text form, e.g. "[0.1,0.2]". Pass as a parameter and cast with ::vector. */
 export const toPgVector = (v: number[]) => `[${v.join(",")}]`;

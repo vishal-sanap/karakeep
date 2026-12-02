@@ -1,0 +1,51 @@
+# Background jobs for unfold: link metadata, summaries, tags and embeddings, plus nightly threads.
+# The deployed Worker starts an "enrich" run right after each save (workflow_dispatch);
+# the schedules are a safety net. Public repo, so Actions minutes are free.
+name: jobs
+
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Which job to run
+        type: choice
+        options: [enrich, threads]
+        default: enrich
+  schedule:
+    - cron: "*/15 * * * *" # enrich anything missed
+    - cron: "0 3 * * *" # rebuild threads
+
+# One run at a time per job; extra requests while one runs collapse into a single pending run,
+# so a burst of saves is handled together.
+concurrency:
+  group: jobs-${{ (inputs.job == 'threads' || github.event.schedule == '0 3 * * *') && 'threads' || 'enrich' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      JOB: ${{ (inputs.job == 'threads' || github.event.schedule == '0 3 * * *') && 'threads' || 'enrich' }}
+      UNFOLD_WORKER: "1"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      CF_AI_TOKEN: ${{ secrets.CF_AI_TOKEN }}
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      # Only the web app's packages; skip install scripts (no ONNX/workerd binaries needed here).
+      - run: pnpm install --frozen-lockfile --filter web --ignore-scripts
+      - name: Run ${{ env.JOB }}
+        working-directory: web
+        run: node --import tsx src/worker/run-once.ts "$JOB"
