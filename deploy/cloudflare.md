@@ -10,7 +10,7 @@ The Next.js app runs on Cloudflare Workers through the OpenNext adapter. The dat
 - **Background jobs** run in **GitHub Actions** (`.github/workflows/jobs.yml`). They cover link metadata, summaries, tags, embeddings and nightly threads. On the free plan, Cloudflare cut off queue jobs for CPU: a job needs about 50 ms against the 10 ms limit.
   - Saving a link makes the Worker start a run (`workflow_dispatch`). The run handles everything waiting, so a saved link is usually enriched within about a minute.
   - A schedule every 15 minutes catches anything missed. Threads rebuild at 03:00 UTC.
-  - The runner is `web/src/worker/run-once.ts`. It embeds through the Workers AI REST API, the same model search uses.
+  - The runner is `web/src/worker/run-once.ts`. It embeds through the Workers AI REST API, the same model search uses, and shortens titles over 10 words with `@cf/meta/llama-3.1-8b-instruct-fast`. Both are a few neurons per item, well inside the free 10,000 a day.
 - On Workers, three modules are swapped for the versions in `web/src/lib/cf/` (see `next.config.ts`): the fetcher, embeddings and "queue". The queue version dispatches the workflow.
 - **Hyperdrive** points at Supabase's **session** pooler (port 5432) and is capped at 6 origin connections (`--origin-connection-limit 6`), so it can't fill the 15-slot pool that local development shares. Don't use the transaction pooler (6543): Hyperdrive queries through it hang and time out.
 
@@ -24,7 +24,7 @@ The Next.js app runs on Cloudflare Workers through the OpenNext adapter. The dat
 | GitHub (`gh secret set`) | `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Same values as `.env.local` |
 | | `CF_ACCOUNT_ID` | Cloudflare account id |
 | | `CF_AI_TOKEN` | Cloudflare API token with **Workers AI: Read** and **Edit** only |
-| | `YOUTUBE_API_KEY` | Optional |
+| | `YOUTUBE_API_KEY` | Optional. Set. Without it, YouTube titles come from oEmbed and there's no description; scraping from GitHub's runners only gets a consent page. |
 
 `GITHUB_REPO` and `GITHUB_WORKFLOW` are plain vars in `wrangler.jsonc`.
 
@@ -65,7 +65,9 @@ The first measurement came from 111 requests on 2 Dec 2026:
 - **P90** 152 ms
 - **P99** 232 ms
 
-That's over the limit, but Cloudflare cut off none of these requests. We're staying on the free plan and watching for it.
+That's over the limit, and normal personal use hasn't been cut off. **Steady traffic is:** on 2 Dec, a page load every 4 seconds for about 15 minutes produced 40 requests with error 1102, and the library page failed on every load for a few minutes. So never load-test or warm the live site. We're staying on the free plan and watching for it.
+
+**Smart Placement** (`"placement": { "mode": "smart" }`) was tried on 2 Dec to run the Worker next to the Singapore database instead of at the Mumbai edge. It never moved the Worker (`cf-placement: local-BOM` throughout), and the 1102s above happened during the trial, so it was removed. Signed-in pages take 0.4–0.85 s, mostly database and auth round trips from Mumbai to Singapore. Moving Supabase to Mumbai would cut that, but it means migrating the database.
 
 Run `pnpm cf:health` every few days. If it reports **exceededResources** requests (which users see as error 1102), choose between these:
 - **Workers Paid,** at $5 a month with 30 s of CPU per request. This needs your OK first.
